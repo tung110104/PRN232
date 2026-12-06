@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+appsettings.Development.json
+.$*.bkp
+*.bkp
+PRN232-Migration/
+New folder/
