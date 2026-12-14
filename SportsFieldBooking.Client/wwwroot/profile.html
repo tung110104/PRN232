@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hồ sơ cá nhân - SportBooking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="/css/site.css?v=5" rel="stylesheet" />
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container pb-4" style="max-width: 880px;">
+        <div class="mb-3">
+            <h3 class="fw-bold mb-0">Hồ sơ cá nhân</h3>
+            <div class="small text-muted">Quản lý thông tin liên hệ và tài khoản ngân hàng nhận hoàn tiền</div>
+        </div>
+        <div id="alertBox"></div>
+
+        <div class="row g-4">
+            <div class="col-md-5">
+                <div class="card h-100">
+                    <div class="card-body p-4 text-center">
+                        <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success" style="width:76px;height:76px;font-size:2.2rem;">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <h5 class="fw-bold mb-1" id="pNameDisplay">...</h5>
+                        <div class="text-muted small mb-2" id="pEmailDisplay">...</div>
+                        <div class="d-flex justify-content-center gap-2 mb-3">
+                            <span class="badge bg-dark" id="pRoleDisplay">-</span>
+                            <span class="badge bg-light text-dark border" id="pTierDisplay">Thường</span>
+                        </div>
+                        <div class="bg-light rounded-3 p-3 text-start small">
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Điểm hiện có:</span>
+                                <strong class="text-primary" id="pPoints">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-1">
+                                <span class="text-muted">Điểm trọn đời:</span>
+                                <strong id="pLifetime">0</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-7">
+                <div class="card mb-4">
+                    <div class="card-header fw-bold"><i class="bi bi-person-lines-fill text-success me-1"></i>Thông tin cá nhân</div>
+                    <div class="card-body p-4">
+                        <form id="profileForm">
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Họ và tên</label>
+                                <input type="text" id="pFullName" class="form-control" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Số điện thoại</label>
+                                <input type="text" id="pPhone" class="form-control" placeholder="09xxxxxxxx" />
+                            </div>
+                            <button type="submit" class="btn btn-success">Lưu thông tin</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header fw-bold"><i class="bi bi-bank text-primary me-1"></i>Tài khoản ngân hàng (nhận hoàn tiền)</div>
+                    <div class="card-body p-4">
+                        <form id="bankForm">
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Tên ngân hàng</label>
+                                <input type="text" id="bName" class="form-control" placeholder="VD: TPBank, Vietcombank, MB..." />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-semibold">Số tài khoản</label>
+                                <input type="text" id="bNumber" class="form-control" placeholder="Số tài khoản ngân hàng" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Tên chủ tài khoản</label>
+                                <input type="text" id="bHolder" class="form-control text-uppercase" placeholder="NGUYEN VAN A" />
+                            </div>
+                            <button type="submit" class="btn btn-primary">Cập nhật tài khoản ngân hàng</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js?v=5"></script>
+    <script>
+        requireAuth();
+        renderNavbar("profile");
+
+        async function loadProfile() {
+            try {
+                const p = await apiFetch("/api/auth/profile");
+                document.getElementById("pNameDisplay").innerText = p.fullName || "-";
+                document.getElementById("pEmailDisplay").innerText = p.email || "-";
+                document.getElementById("pRoleDisplay").innerText = p.role || "-";
+                document.getElementById("pPoints").innerText = p.points ?? 0;
+                document.getElementById("pLifetime").innerText = p.lifetimePoints ?? 0;
+
+                const tier = getTierInfo(p.lifetimePoints);
+                const tierEl = document.getElementById("pTierDisplay");
+                tierEl.className = `badge ${tier.badge}`;
+                tierEl.innerText = `Hạng ${tier.name}`;
+
+                document.getElementById("pFullName").value = p.fullName || "";
+                document.getElementById("pPhone").value = p.phone || "";
+                document.getElementById("bName").value = p.bankName || "";
+                document.getElementById("bNumber").value = p.bankAccountNumber || "";
+                document.getElementById("bHolder").value = p.bankAccountHolder || "";
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        document.getElementById("profileForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const fullName = document.getElementById("pFullName").value.trim();
+            const phone = document.getElementById("pPhone").value.trim();
+            try {
+                const res = await apiFetch("/api/auth/profile", {
+                    method: "PUT",
+                    body: JSON.stringify({ fullName, phone })
+                });
+                updateStoredUser({ fullName });
+                renderNavbar("profile");
+                showAlert("alertBox", res.message, "success");
+                loadProfile();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        });
+
+        document.getElementById("bankForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch("/api/auth/profile/bank", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        bankName: document.getElementById("bName").value.trim(),
+                        accountNumber: document.getElementById("bNumber").value.trim(),
+                        accountHolder: document.getElementById("bHolder").value.trim()
+                    })
+                });
+                showAlert("alertBox", res.message, "success");
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        });
+
+        loadProfile();
+    </script>
+</body>
+</html>
