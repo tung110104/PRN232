@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ví &amp; Điểm thưởng - SportBooking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="/css/site.css?v=5" rel="stylesheet" />
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container pb-4">
+        <div class="mb-3">
+            <h3 class="fw-bold mb-0">Ví tiền ảo &amp; Điểm thưởng</h3>
+            <div class="small text-muted">Nạp ví qua VietQR TPBank, nhận khuyến mãi nạp và đổi điểm lấy voucher</div>
+        </div>
+        <div id="alertBox"></div>
+
+        <!-- 3 Stat Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="text-muted small fw-semibold">Số dư ví</div>
+                            <div id="walletBalance" class="fs-3 fw-bold text-success mt-1">0 đ</div>
+                        </div>
+                        <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-wallet2"></i></div>
+                    </div>
+                    <div id="walletLockBadge" class="mb-2"></div>
+                    <div class="input-group mt-auto">
+                        <input type="number" id="depositAmount" class="form-control" value="200000" min="10000" step="10000" />
+                        <button class="btn btn-success" onclick="openDepositModal()"><i class="bi bi-qr-code-scan me-1"></i>Nạp ví</button>
+                    </div>
+                    <div class="form-text mt-1">Nạp ≥ 200k tặng 15k; ≥ 500k tặng 50k.</div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="text-muted small fw-semibold">Điểm tích lũy</div>
+                            <div class="fs-3 fw-bold text-primary mt-1"><span id="userPoints">0</span> <small class="fs-6 fw-normal">điểm</small></div>
+                        </div>
+                        <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-stars"></i></div>
+                    </div>
+                    <div class="small text-muted mb-1">Điểm trọn đời: <strong id="lifetimePoints">0</strong></div>
+                    <div class="mt-auto">
+                        Hạng thành viên: <span id="tierBadge" class="badge bg-light text-dark border">Thường</span>
+                        <span id="tierDiscountText" class="small text-success fw-semibold ms-1"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="text-muted small fw-semibold">Đổi điểm lấy Voucher</div>
+                            <div class="small text-muted mt-1">Mã voucher dùng 1 lần gửi qua email</div>
+                        </div>
+                        <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-ticket-perforated"></i></div>
+                    </div>
+                    <div class="mt-auto">
+                        <select id="voucherOpt" class="form-select form-select-sm mb-2">
+                            <option value="0">100 điểm → Giảm 5% (tối đa 20k)</option>
+                            <option value="1">200 điểm → Giảm 10% (tối đa 50k)</option>
+                            <option value="2">500 điểm → Giảm 15% (tối đa 150k)</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm w-100" onclick="redeemVoucher()">
+                            <i class="bi bi-gift me-1"></i>Đổi voucher ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lịch sử -->
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header fw-bold"><i class="bi bi-clock-history text-success me-1"></i>Lịch sử giao dịch ví</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light"><tr><th>Loại</th><th>Số tiền</th><th>Sau GD</th><th>Mô tả</th></tr></thead>
+                            <tbody id="walletTxBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header fw-bold"><i class="bi bi-award text-primary me-1"></i>Lịch sử điểm thưởng</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light"><tr><th>Loại</th><th>Điểm</th><th>Mô tả</th></tr></thead>
+                            <tbody id="pointTxBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Nạp ví VietQR -->
+    <div class="modal fade" id="depositQrModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Nạp tiền vào ví qua VietQR</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="depQrImg" src="" alt="VietQR TPBank" class="img-fluid rounded border bg-white p-1 mb-3" style="max-width: 240px;" />
+                    <div class="small text-start bg-light rounded-3 border p-3 mb-3">
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Ngân hàng:</span>
+                            <strong id="depBankName">TPBank</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Số tài khoản:</span>
+                            <span>
+                                <strong id="depAccNo">80327076899</strong>
+                                <button type="button" class="btn btn-sm btn-link p-0 ms-1" onclick="copyText(BANK_CONFIG.accountNo, this)"><i class="bi bi-copy"></i></button>
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Chủ tài khoản:</span>
+                            <strong id="depAccName">NGUYEN MANH TUNG</strong>
+                        </div>
+                        <div class="d-flex justify-content-between py-1 border-bottom">
+                            <span class="text-muted">Số tiền nạp:</span>
+                            <strong id="depAmountText" class="text-danger">0 đ</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-1">
+                            <span class="text-muted">Nội dung CK:</span>
+                            <span>
+                                <strong id="depContentText" class="text-primary"></strong>
+                                <button type="button" class="btn btn-sm btn-link p-0 ms-1" onclick="copyText(document.getElementById('depContentText').innerText, this)" title="Sao chép nội dung">
+                                    <i class="bi bi-copy"></i>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="form-check text-start">
+                        <input class="form-check-input" type="checkbox" id="chkDepDone" onchange="document.getElementById('btnConfirmDep').disabled = !this.checked" />
+                        <label class="form-check-label small fw-semibold" for="chkDepDone">Tôi đã chuyển khoản nạp ví thành công</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" id="btnConfirmDep" class="btn btn-success" disabled onclick="confirmDeposit()">Xác nhận nạp ví</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js?v=5"></script>
+    <script>
+        const currentUser = requireAuth();
+        renderNavbar("wallet");
+
+        const depositModal = new bootstrap.Modal(document.getElementById("depositQrModal"));
+        document.getElementById("depBankName").innerText = BANK_CONFIG.bankName;
+        document.getElementById("depAccNo").innerText = BANK_CONFIG.accountNo;
+        document.getElementById("depAccName").innerText = BANK_CONFIG.accountName;
+
+        async function loadWallet() {
+            try {
+                const [w, wTx, pTx] = await Promise.all([
+                    apiFetch("/api/wallet"),
+                    apiFetch("/api/wallet/transactions"),
+                    apiFetch("/api/wallet/points/history")
+                ]);
+                document.getElementById("walletBalance").innerText = formatVnd(w.balance);
+                document.getElementById("walletLockBadge").innerHTML = w.isLocked
+                    ? `<span class="badge bg-danger"><i class="bi bi-lock-fill"></i> Ví đang bị khóa</span>` : "";
+                document.getElementById("userPoints").innerText = w.points;
+                document.getElementById("lifetimePoints").innerText = w.lifetimePoints;
+
+                const tier = getTierInfo(w.lifetimePoints);
+                const tierEl = document.getElementById("tierBadge");
+                tierEl.className = `badge ${tier.badge}`;
+                tierEl.innerText = tier.name;
+                document.getElementById("tierDiscountText").innerText = tier.discount > 0 ? `(Giảm ${tier.discount}% mọi booking)` : "";
+
+                document.getElementById("walletTxBody").innerHTML = wTx.map(t => `
+                    <tr>
+                        <td><span class="badge bg-secondary-subtle text-dark">${escapeHtml(t.type)}</span></td>
+                        <td class="${t.amount >= 0 ? 'text-success' : 'text-danger'} fw-semibold">${t.amount >= 0 ? '+' : ''}${formatVnd(t.amount)}</td>
+                        <td>${formatVnd(t.balanceAfter)}</td>
+                        <td class="small">${escapeHtml(t.description || "")}</td>
+                    </tr>`).join("") || `<tr><td colspan="4" class="text-center text-muted py-4">Chưa có giao dịch.</td></tr>`;
+
+                document.getElementById("pointTxBody").innerHTML = pTx.map(t => `
+                    <tr>
+                        <td><span class="badge bg-info-subtle text-info-emphasis">${escapeHtml(t.type)}</span></td>
+                        <td class="${t.points >= 0 ? 'text-success' : 'text-danger'} fw-semibold">${t.points > 0 ? '+' + t.points : t.points}</td>
+                        <td class="small">${escapeHtml(t.description || "")}</td>
+                    </tr>`).join("") || `<tr><td colspan="3" class="text-center text-muted py-4">Chưa có lịch sử điểm.</td></tr>`;
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        function openDepositModal() {
+            const amount = Number(document.getElementById("depositAmount").value || 0);
+            if (amount < 10000) {
+                showAlert("alertBox", "Số tiền nạp tối thiểu là 10.000 đ.", "warning");
+                return;
+            }
+            const addInfo = `NAP VI USER ${currentUser?.userId || ""}`;
+            document.getElementById("depAmountText").innerText = formatVnd(amount);
+            document.getElementById("depContentText").innerText = addInfo;
+            document.getElementById("depQrImg").src = buildVietQrUrl(amount, addInfo);
+            document.getElementById("chkDepDone").checked = false;
+            document.getElementById("btnConfirmDep").disabled = true;
+            depositModal.show();
+        }
+
+        async function confirmDeposit() {
+            try {
+                const res = await apiFetch("/api/wallet/deposit", {
+                    method: "POST",
+                    body: JSON.stringify({ amount: Number(document.getElementById("depositAmount").value) })
+                });
+                depositModal.hide();
+                showAlert("alertBox", res.message, "success");
+                loadWallet();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        async function redeemVoucher() {
+            try {
+                const res = await apiFetch("/api/wallet/redeem-voucher", {
+                    method: "POST",
+                    body: JSON.stringify({ optionIndex: Number(document.getElementById("voucherOpt").value) })
+                });
+                showAlert("alertBox", res.message, "success");
+                loadWallet();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        loadWallet();
+    </script>
+</body>
+</html>

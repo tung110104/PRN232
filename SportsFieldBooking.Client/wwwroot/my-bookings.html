@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lịch đặt của tôi - SportBooking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="/css/site.css?v=5" rel="stylesheet" />
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container pb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h3 class="fw-bold mb-0">Lịch đặt sân của tôi</h3>
+                <div class="small text-muted">Theo dõi trạng thái đơn, thanh toán VietQR và đánh giá sân</div>
+            </div>
+            <div class="d-flex gap-2">
+                <select id="statusFilter" class="form-select form-select-sm w-auto" onchange="renderBookings()">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Pending">Chờ thanh toán / duyệt</option>
+                    <option value="Confirmed">Đã xác nhận</option>
+                    <option value="Completed">Đã hoàn thành</option>
+                    <option value="Cancelled">Đã hủy</option>
+                </select>
+                <a href="/index.html?v=5" class="btn btn-sm btn-success"><i class="bi bi-plus-lg"></i> Đặt sân mới</a>
+            </div>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Sân</th>
+                            <th>Ngày đá</th>
+                            <th>Khung giờ</th>
+                            <th>Tổng tiền</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookingsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Thanh toán -->
+    <div class="modal fade" id="payModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Thanh toán Booking #<span id="payBookingId"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Phương thức thanh toán</label>
+                        <select id="payMethod" class="form-select" onchange="updatePayUI()">
+                            <option value="BankTransfer">Chuyển khoản ngân hàng (VietQR - TPBank)</option>
+                            <option value="Wallet">Ví tiền ảo (SportBooking Wallet)</option>
+                            <option value="Cash">Tiền mặt tại quầy</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="pointsGroup">
+                        <label class="form-label small fw-semibold">Số điểm muốn dùng (1 điểm = 100đ, tối đa 50%)</label>
+                        <input type="number" id="payPoints" class="form-control" value="0" min="0" oninput="updatePayUI()" />
+                    </div>
+
+                    <!-- Khung mã QR chuyển khoản TPBank -->
+                    <div id="qrPaymentSection" class="border rounded-3 p-3 bg-light text-center">
+                        <div class="fw-bold text-success mb-2">
+                            <i class="bi bi-qr-code-scan"></i> Quét mã VietQR để chuyển khoản
+                        </div>
+                        <img id="vietQrImg" src="" alt="Mã VietQR TPBank"
+                             class="img-fluid rounded border bg-white p-1 mb-2" style="max-width: 240px;" />
+                        <div class="small text-start bg-white rounded border p-2 mb-2">
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Ngân hàng:</span>
+                                <strong id="qrBankName">TPBank</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                                <span class="text-muted">Số tài khoản:</span>
+                                <span>
+                                    <strong id="qrAccountNo">80327076899</strong>
+                                    <button type="button" class="btn btn-sm btn-link p-0 ms-1" onclick="copyText(document.getElementById('qrAccountNo').innerText, this)" title="Sao chép STK">
+                                        <i class="bi bi-copy"></i>
+                                    </button>
+                                </span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Chủ tài khoản:</span>
+                                <strong id="qrAccountName">NGUYEN MANH TUNG</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted">Số tiền cần chuyển:</span>
+                                <strong id="qrAmountText" class="text-danger">0 đ</strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center py-1">
+                                <span class="text-muted">Nội dung CK:</span>
+                                <span>
+                                    <strong id="qrContentText" class="text-primary"></strong>
+                                    <button type="button" class="btn btn-sm btn-link p-0 ms-1" onclick="copyText(document.getElementById('qrContentText').innerText, this)" title="Sao chép nội dung">
+                                        <i class="bi bi-copy"></i>
+                                    </button>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="form-check text-start mt-2">
+                            <input class="form-check-input" type="checkbox" id="chkTransferred" onchange="updateConfirmButton()" />
+                            <label class="form-check-label small fw-semibold" for="chkTransferred">
+                                Tôi đã chuyển khoản đúng số tiền và nội dung trên
+                            </label>
+                        </div>
+                        <div class="small text-muted text-start mt-1">
+                            Sau khi bấm xác nhận, chủ sân sẽ kiểm tra giao dịch và duyệt đơn của bạn.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" id="btnConfirmPay" class="btn btn-success" onclick="confirmPay()">Xác nhận thanh toán</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Đánh giá -->
+    <div class="modal fade" id="reviewModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <form id="reviewForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Đánh giá Booking #<span id="reviewBookingId"></span></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="revId" />
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Số sao (1 - 5)</label>
+                            <select id="revRating" class="form-select">
+                                <option value="5">★★★★★ — Rất hài lòng (5 sao)</option>
+                                <option value="4">★★★★☆ — Hài lòng (4 sao)</option>
+                                <option value="3">★★★☆☆ — Bình thường (3 sao)</option>
+                                <option value="2">★★☆☆☆ — Chưa tốt (2 sao)</option>
+                                <option value="1">★☆☆☆☆ — Rất tệ (1 sao)</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Nhận xét của bạn (+10 điểm thưởng)</label>
+                            <textarea id="revComment" class="form-control" rows="3" placeholder="Mặt sân đẹp, ánh sáng tốt, chủ sân thân thiện..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-success">Gửi đánh giá</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js?v=5"></script>
+    <script>
+        requireAuth();
+        renderNavbar("bookings");
+
+        const payModal = new bootstrap.Modal(document.getElementById("payModal"));
+        const reviewModal = new bootstrap.Modal(document.getElementById("reviewModal"));
+        let allBookings = [];
+        let activeBookingId = null;
+        let activeBookingAmount = 0;
+        let activeBankInfo = null;
+        let countdownTimer = null;
+        const PAYMENT_TIMEOUT_MS = 10 * 60 * 1000;
+
+        document.getElementById("qrBankName").innerText = BANK_CONFIG.bankName;
+        document.getElementById("qrAccountNo").innerText = BANK_CONFIG.accountNo;
+        document.getElementById("qrAccountName").innerText = BANK_CONFIG.accountName;
+
+        async function loadBookings() {
+            try {
+                allBookings = await apiFetch("/api/bookings/my");
+                renderBookings();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        function renderBookings() {
+            const filter = document.getElementById("statusFilter").value;
+            const list = filter ? allBookings.filter(b => b.status === filter) : allBookings;
+            const tbody = document.getElementById("bookingsBody");
+
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5 text-muted">Chưa có lịch đặt nào phù hợp.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(b => {
+                const isWaitingQr = b.status === 'Pending' && b.paymentStatus === 'Pending' && b.paymentMethod === 'BankTransfer';
+                const isWaitingCash = b.status === 'Pending' && b.paymentStatus === 'Pending' && b.paymentMethod === 'Cash';
+                const isRejected = b.status === 'Pending' && b.paymentStatus === 'Failed';
+                const statusBadge = isWaitingQr
+                    ? `<span class="badge bg-info text-dark">Chờ chủ sân duyệt CK</span>`
+                    : isWaitingCash
+                        ? `<span class="badge bg-warning text-dark">Chờ thu tiền mặt</span>`
+                        : `<span class="badge bg-${b.status === 'Confirmed' ? 'primary' : b.status === 'Completed' ? 'success' : b.status === 'Cancelled' ? 'secondary' : 'warning text-dark'}">${b.status}</span>${isRejected ? ' <span class="badge bg-danger">CK bị từ chối</span>' : ''}`;
+                const canPay = b.status === 'Pending' && !isWaitingQr && !isWaitingCash;
+                const deadlineMs = b.createdAt ? (new Date(b.createdAt).getTime() + PAYMENT_TIMEOUT_MS) : 0;
+                const countdownHtml = (canPay && deadlineMs > 0)
+                    ? `<div class="small text-danger fw-semibold mt-1 payment-countdown" data-deadline="${deadlineMs}"><i class="bi bi-hourglass-split"></i> Đang tính...</div>`
+                    : "";
+                return `
+                <tr>
+                    <td class="fw-semibold text-muted">#${b.bookingId}</td>
+                    <td class="fw-semibold">${escapeHtml(b.fieldName || b.fieldId)}</td>
+                    <td>${b.bookingDate}</td>
+                    <td><span class="badge bg-light text-dark border">${normalizeHm(b.startTime)} - ${normalizeHm(b.endTime)}</span></td>
+                    <td class="fw-bold text-success">${formatVnd(b.totalAmount)}</td>
+                    <td>${statusBadge}${countdownHtml}</td>
+                    <td class="text-end text-nowrap">
+                        ${canPay ? `<button class="btn btn-sm btn-success me-1" onclick="openPay(${b.bookingId}, ${Number(b.totalAmount || 0)})"><i class="bi bi-qr-code"></i> Thanh toán</button>` : ""}
+                        ${(b.status === 'Pending' || b.status === 'Confirmed') ? `<button class="btn btn-sm btn-outline-danger me-1" onclick="cancelBooking(${b.bookingId})">Hủy</button>` : ""}
+                        ${b.status === 'Completed' ? `<button class="btn btn-sm btn-outline-primary" onclick="openReview(${b.bookingId})"><i class="bi bi-star"></i> Đánh giá</button>` : ""}
+                    </td>
+                </tr>`;
+            }).join("");
+
+            startCountdowns();
+        }
+
+        function startCountdowns() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            const tick = () => {
+                const els = document.querySelectorAll(".payment-countdown");
+                if (!els.length) {
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                    return;
+                }
+                const now = Date.now();
+                let needReload = false;
+                els.forEach(el => {
+                    const remain = Number(el.dataset.deadline) - now;
+                    if (remain <= 0) {
+                        el.innerHTML = `<i class="bi bi-x-circle"></i> Hết hạn giữ sân`;
+                        needReload = true;
+                    } else {
+                        const mins = String(Math.floor(remain / 60000)).padStart(2, "0");
+                        const secs = String(Math.floor((remain % 60000) / 1000)).padStart(2, "0");
+                        el.innerHTML = `<i class="bi bi-hourglass-split"></i> Còn ${mins}:${secs} để thanh toán`;
+                    }
+                });
+                if (needReload) {
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                    loadBookings();
+                }
+            };
+            tick();
+            countdownTimer = setInterval(tick, 1000);
+        }
+
+        function openPay(id, totalAmount) {
+            const b = allBookings.find(x => x.bookingId === id);
+            activeBookingId = id;
+            activeBookingAmount = Number(totalAmount || 0);
+            activeBankInfo = (b?.ownerBankAccountNumber && b?.ownerBankName)
+                ? {
+                    bankName: b.ownerBankName,
+                    accountNo: b.ownerBankAccountNumber,
+                    accountName: b.ownerBankAccountHolder || BANK_CONFIG.accountName
+                }
+                : {
+                    bankName: BANK_CONFIG.bankName,
+                    accountNo: BANK_CONFIG.accountNo,
+                    accountName: BANK_CONFIG.accountName
+                };
+
+            document.getElementById("qrBankName").innerText = activeBankInfo.bankName;
+            document.getElementById("qrAccountNo").innerText = activeBankInfo.accountNo;
+            document.getElementById("qrAccountName").innerText = activeBankInfo.accountName;
+
+            document.getElementById("payBookingId").innerText = id;
+            document.getElementById("payMethod").value = "BankTransfer";
+            document.getElementById("payPoints").value = 0;
+            document.getElementById("chkTransferred").checked = false;
+            updatePayUI();
+            payModal.show();
+        }
+
+        function updatePayUI() {
+            const method = document.getElementById("payMethod").value;
+            const qrSection = document.getElementById("qrPaymentSection");
+            const pointsGroup = document.getElementById("pointsGroup");
+            const pointsInput = document.getElementById("payPoints");
+
+            if (method === "Cash") {
+                pointsInput.value = 0;
+                pointsGroup.style.display = "none";
+            } else {
+                pointsGroup.style.display = "";
+            }
+
+            if (method === "BankTransfer") {
+                const points = Math.max(0, Math.floor(Number(pointsInput.value || 0)));
+                const maxPointDiscount = Math.floor(activeBookingAmount * 0.5);
+                const pointDiscount = Math.min(points * 100, maxPointDiscount);
+                const finalAmount = Math.max(0, Math.round(activeBookingAmount - pointDiscount));
+                const addInfo = `BOOKING ${activeBookingId}`;
+
+                document.getElementById("qrAmountText").innerText = formatVnd(finalAmount);
+                document.getElementById("qrContentText").innerText = addInfo;
+                document.getElementById("vietQrImg").src = buildVietQrUrl(finalAmount, addInfo, activeBankInfo);
+                qrSection.style.display = "block";
+            } else {
+                qrSection.style.display = "none";
+            }
+
+            updateConfirmButton();
+        }
+
+        function updateConfirmButton() {
+            const method = document.getElementById("payMethod").value;
+            const btn = document.getElementById("btnConfirmPay");
+            btn.disabled = (method === "BankTransfer") && !document.getElementById("chkTransferred").checked;
+        }
+
+        async function confirmPay() {
+            const method = document.getElementById("payMethod").value;
+            if (method === "BankTransfer" && !document.getElementById("chkTransferred").checked) {
+                showAlert("alertBox", "Vui lòng quét mã QR chuyển khoản và tick xác nhận trước khi tiếp tục.", "warning");
+                return;
+            }
+            try {
+                const res = await apiFetch(`/api/bookings/${activeBookingId}/pay`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        method,
+                        pointsToUse: Number(document.getElementById("payPoints").value || 0)
+                    })
+                });
+                payModal.hide();
+                showAlert("alertBox", res.message, "success");
+                loadBookings();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        async function cancelBooking(id) {
+            if (!confirm("Bạn chắc chắn muốn hủy lịch đặt này?")) return;
+            try {
+                const res = await apiFetch(`/api/bookings/${id}/cancel`, { method: "POST" });
+                showAlert("alertBox", res.message, "info");
+                loadBookings();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        function openReview(id) {
+            document.getElementById("revId").value = id;
+            document.getElementById("reviewBookingId").innerText = id;
+            document.getElementById("revRating").value = "5";
+            document.getElementById("revComment").value = "";
+            reviewModal.show();
+        }
+
+        document.getElementById("reviewForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const id = document.getElementById("revId").value;
+            try {
+                const res = await apiFetch(`/api/bookings/${id}/reviews`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        rating: Number(document.getElementById("revRating").value),
+                        comment: document.getElementById("revComment").value.trim()
+                    })
+                });
+                reviewModal.hide();
+                showAlert("alertBox", res.message, "success");
+                loadBookings();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        });
+
+        loadBookings();
+    </script>
+</body>
+</html>
