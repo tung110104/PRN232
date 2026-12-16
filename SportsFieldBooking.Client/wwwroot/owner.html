@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý Chủ sân - SportBooking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="/css/site.css?v=5" rel="stylesheet" />
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container pb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h3 class="fw-bold mb-0">Bảng điều khiển Chủ sân (Owner)</h3>
+                <div class="small text-muted">Quản lý sân, giá &amp; khung giờ, duyệt chuyển khoản VietQR, đặt hộ khách và khuyến mãi</div>
+            </div>
+            <button class="btn btn-success btn-sm rounded-pill px-3" onclick="openStaffBookModal()">
+                <i class="bi bi-person-plus-fill me-1"></i> Đặt hộ khách (Walk-in)
+            </button>
+        </div>
+
+        <div id="alertBox"></div>
+
+        <ul class="nav nav-tabs mb-3 flex-wrap">
+            <li class="nav-item"><button class="nav-link active text-nowrap" data-bs-toggle="tab" data-bs-target="#tabFields"><i class="bi bi-building me-1"></i>Sân của tôi</button></li>
+            <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabBookings"><i class="bi bi-calendar2-check me-1"></i>Lịch đặt &amp; Duyệt CK</button></li>
+            <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabPromos"><i class="bi bi-tag me-1"></i>Khuyến mãi</button></li>
+            <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabGolden"><i class="bi bi-sun me-1"></i>Ngày vàng</button></li>
+            <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabMaint"><i class="bi bi-tools me-1"></i>Bảo trì</button></li>
+            <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabReport"><i class="bi bi-graph-up me-1"></i>Báo cáo</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- TAB 1: Sân của tôi -->
+            <div class="tab-pane fade show active" id="tabFields">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-plus-circle text-success me-1"></i>Thêm sân mới</h6>
+                        <form id="createFieldForm" class="row g-2">
+                            <div class="col-md-3"><input type="text" id="fName" class="form-control form-control-sm" placeholder="Tên sân" required /></div>
+                            <div class="col-md-2"><select id="fType" class="form-select form-select-sm"></select></div>
+                            <div class="col-md-2"><input type="text" id="fProvince" class="form-control form-control-sm" placeholder="Tỉnh/TP" required /></div>
+                            <div class="col-md-2"><input type="text" id="fWard" class="form-control form-control-sm" placeholder="Phường/Xã" required /></div>
+                            <div class="col-md-3"><input type="text" id="fAddress" class="form-control form-control-sm" placeholder="Số nhà, tên đường" required /></div>
+                            <div class="col-md-2"><input type="number" id="fPrice" class="form-control form-control-sm" placeholder="Giá/giờ (VNĐ)" min="1000" required /></div>
+                            <div class="col-md-2"><input type="number" id="fCashback" class="form-control form-control-sm" placeholder="% Cashback" value="0" min="0" max="50" /></div>
+                            <div class="col-md-4"><input type="text" id="fDesc" class="form-control form-control-sm" placeholder="Mô tả ngắn (tùy chọn)" /></div>
+                            <div class="col-md-2 d-flex align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" id="fWallet" checked /><label class="form-check-label small" for="fWallet">Nhận ví</label></div></div>
+                            <div class="col-md-2"><button type="submit" class="btn btn-success btn-sm w-100">+ Thêm sân</button></div>
+                        </form>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>ID</th><th>Tên sân</th><th>Địa chỉ</th><th>Giá/giờ</th><th>Ví</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="myFieldsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Lịch đặt & Thu tiền / Duyệt CK -->
+            <div class="tab-pane fade" id="tabBookings">
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>#</th><th>Sân</th><th>Khách</th><th>Ngày</th><th>Giờ</th><th>Tổng</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="staffBookingsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Khuyến mãi -->
+            <div class="tab-pane fade" id="tabPromos">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-tag-fill text-success me-1"></i>Tạo mã khuyến mãi cho sân của tôi</h6>
+                        <form id="createPromoForm" class="row g-2">
+                            <div class="col-md-2"><input type="text" id="prCode" class="form-control form-control-sm text-uppercase" placeholder="Mã (VD: SAN15)" required /></div>
+                            <div class="col-md-2"><input type="number" id="prPercent" class="form-control form-control-sm" placeholder="Giảm %" min="1" max="100" required /></div>
+                            <div class="col-md-2"><input type="number" id="prMax" class="form-control form-control-sm" placeholder="Giảm tối đa (đ)" min="1000" required /></div>
+                            <div class="col-md-1"><input type="number" id="prQty" class="form-control form-control-sm" placeholder="SL" value="50" min="1" required /></div>
+                            <div class="col-md-2"><input type="date" id="prStart" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-2"><input type="date" id="prEnd" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-1"><button type="submit" class="btn btn-success btn-sm w-100">Tạo</button></div>
+                            <div class="col-12"><input type="text" id="prDesc" class="form-control form-control-sm" placeholder="Mô tả khuyến mãi (tùy chọn)" /></div>
+                        </form>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light"><tr><th>Mã</th><th>Mô tả</th><th>Giảm</th><th>Tối đa</th><th>SL</th><th>Hạn</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                            <tbody id="promosBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: Ngày vàng (chỉ xem - do Admin cấu hình) -->
+            <div class="tab-pane fade" id="tabGolden">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span class="fw-bold"><i class="bi bi-sun-fill text-warning me-1"></i>Danh sách Ngày vàng áp dụng</span>
+                        <span class="small text-muted">Do Quản trị viên (Admin) thiết lập</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light"><tr><th>Ngày</th><th>Tên sự kiện</th><th>Phạm vi</th><th>Hệ số giá</th><th>Hệ số điểm</th></tr></thead>
+                            <tbody id="goldenBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: Bảo trì -->
+            <div class="tab-pane fade" id="tabMaint">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-tools text-warning me-1"></i>Gửi yêu cầu bảo trì sân (Admin duyệt)</h6>
+                        <form id="maintForm" class="row g-2">
+                            <div class="col-md-3"><select id="mFieldId" class="form-select form-select-sm" required></select></div>
+                            <div class="col-md-3"><input type="text" id="mReason" class="form-control form-control-sm" placeholder="Lý do bảo trì" required /></div>
+                            <div class="col-md-2"><input type="date" id="mStart" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-2"><input type="date" id="mEnd" class="form-control form-control-sm" required /></div>
+                            <div class="col-md-2"><button type="submit" class="btn btn-warning btn-sm w-100 fw-semibold">Gửi yêu cầu</button></div>
+                        </form>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light"><tr><th>#</th><th>Sân</th><th>Lý do</th><th>Từ ngày</th><th>Đến ngày</th><th>Trạng thái</th><th>Ghi chú Admin</th></tr></thead>
+                            <tbody id="maintBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: Báo cáo -->
+            <div class="tab-pane fade" id="tabReport">
+                <div class="card mb-3">
+                    <div class="card-body d-flex flex-wrap align-items-end gap-2">
+                        <div>
+                            <label class="form-label small mb-1">Từ ngày</label>
+                            <input type="date" id="repFrom" class="form-control form-control-sm" />
+                        </div>
+                        <div>
+                            <label class="form-label small mb-1">Đến ngày</label>
+                            <input type="date" id="repTo" class="form-control form-control-sm" />
+                        </div>
+                        <button class="btn btn-sm btn-success" onclick="loadReport()"><i class="bi bi-funnel me-1"></i>Xem báo cáo</button>
+                    </div>
+                </div>
+                <div id="reportSummary" class="row g-3"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Sửa sân -->
+    <div class="modal fade" id="editFieldModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <form id="editFieldForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Chỉnh sửa sân #<span id="editFieldIdLabel"></span></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="eFieldId" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Tên sân</label>
+                                <input type="text" id="eName" class="form-control" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Loại sân</label>
+                                <select id="eType" class="form-select"></select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Trạng thái</label>
+                                <select id="eStatus" class="form-select">
+                                    <option value="Active">Active (Hoạt động)</option>
+                                    <option value="Maintenance">Maintenance (Bảo trì)</option>
+                                    <option value="Closed">Closed (Đóng cửa)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><label class="form-label small fw-semibold">Tỉnh / TP</label><input type="text" id="eProvince" class="form-control" required /></div>
+                            <div class="col-md-4"><label class="form-label small fw-semibold">Phường / Xã</label><input type="text" id="eWard" class="form-control" required /></div>
+                            <div class="col-md-4"><label class="form-label small fw-semibold">Địa chỉ</label><input type="text" id="eAddress" class="form-control" required /></div>
+                            <div class="col-md-4"><label class="form-label small fw-semibold">Giá cơ bản (đ/giờ)</label><input type="number" id="ePrice" class="form-control" min="1000" required /></div>
+                            <div class="col-md-4"><label class="form-label small fw-semibold">% Cashback (0-50)</label><input type="number" id="eCashback" class="form-control" min="0" max="50" /></div>
+                            <div class="col-md-4 d-flex align-items-end pb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="eWallet" />
+                                    <label class="form-check-label" for="eWallet">Chấp nhận ví</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Mô tả sân</label>
+                                <textarea id="eDescription" class="form-control" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-success">Lưu thay đổi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Quản lý Giá & Khung giờ -->
+    <div class="modal fade" id="pricingModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Giá &amp; Khung giờ — <span id="pricingFieldTitle"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-4">
+                        <!-- Cột trái: Bảng giá đa cấp -->
+                        <div class="col-lg-7">
+                            <h6 class="fw-bold mb-2">Quy tắc giá theo khung giờ / ngày / mùa</h6>
+                            <form id="addRuleForm" class="row g-2 mb-3 bg-light p-2 rounded-3">
+                                <div class="col-md-4"><input type="text" id="rName" class="form-control form-control-sm" placeholder="Tên rule (VD: Giờ vàng)" required /></div>
+                                <div class="col-md-2"><input type="time" id="rStart" class="form-control form-control-sm" value="17:00" required /></div>
+                                <div class="col-md-2"><input type="time" id="rEnd" class="form-control form-control-sm" value="21:00" required /></div>
+                                <div class="col-md-4">
+                                    <select id="rDayType" class="form-select form-select-sm">
+                                        <option value="All">Mọi ngày (All)</option>
+                                        <option value="Weekday">Ngày thường (Weekday)</option>
+                                        <option value="Weekend">Cuối tuần (Weekend)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3"><input type="number" id="rPrice" class="form-control form-control-sm" placeholder="Giá (đ)" min="1000" required /></div>
+                                <div class="col-md-2"><input type="number" id="rStartMonth" class="form-control form-control-sm" placeholder="Từ tháng" min="1" max="12" /></div>
+                                <div class="col-md-2"><input type="number" id="rEndMonth" class="form-control form-control-sm" placeholder="Đến tháng" min="1" max="12" /></div>
+                                <div class="col-md-2"><input type="number" id="rPriority" class="form-control form-control-sm" value="1" title="Độ ưu tiên" /></div>
+                                <div class="col-md-3"><button type="submit" class="btn btn-success btn-sm w-100">+ Thêm giá</button></div>
+                            </form>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead class="table-light"><tr><th>Tên</th><th>Khung giờ</th><th>Ngày</th><th>Mùa</th><th>Giá</th><th>ƯT</th><th></th></tr></thead>
+                                    <tbody id="rulesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <!-- Cột phải: Khung giờ (TimeSlots) -->
+                        <div class="col-lg-5">
+                            <h6 class="fw-bold mb-2">Khung giờ mở cửa (TimeSlots)</h6>
+                            <form id="addSlotForm" class="row g-2 mb-3 bg-light p-2 rounded-3">
+                                <div class="col-5"><input type="time" id="sStart" class="form-control form-control-sm" value="22:00" required /></div>
+                                <div class="col-5"><input type="time" id="sEnd" class="form-control form-control-sm" value="23:00" required /></div>
+                                <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+</button></div>
+                            </form>
+                            <div id="timeSlotsList" class="d-flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Đặt hộ khách (Walk-in) -->
+    <div class="modal fade" id="staffBookModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <form id="staffBookForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Đặt sân hộ khách (Walk-in / Điện thoại)</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Chọn sân</label>
+                            <select id="sbFieldId" class="form-select" onchange="loadStaffSlots()" required></select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Ngày đá</label>
+                                <input type="date" id="sbDate" class="form-control" onchange="loadStaffSlots()" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">UserId khách hàng</label>
+                                <input type="number" id="sbUserId" class="form-control" value="4" min="1" required />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Chọn khung giờ còn trống</label>
+                            <select id="sbSlotId" class="form-select" required></select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Ghi chú (tên/SĐT khách vãng lai)</label>
+                            <input type="text" id="sbNote" class="form-control" placeholder="VD: Anh Nam - 0909..." />
+                        </div>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="sbCashNow" checked />
+                            <label class="form-check-label small fw-semibold" for="sbCashNow">Thu tiền mặt &amp; xác nhận ngay</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-success">Tạo lịch đặt hộ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js?v=5"></script>
+    <script>
+        requireAuth(["Owner", "Admin"]);
+        renderNavbar("owner");
+
+        const editFieldModal = new bootstrap.Modal(document.getElementById("editFieldModal"));
+        const pricingModal = new bootstrap.Modal(document.getElementById("pricingModal"));
+        const staffBookModal = new bootstrap.Modal(document.getElementById("staffBookModal"));
+        let myFieldsCache = [];
+        let activePricingFieldId = null;
+
+        // Default dates
+        const todayStr = getLocalDateStr();
+        document.getElementById("prStart").value = todayStr;
+        document.getElementById("mStart").value = todayStr;
+        document.getElementById("mEnd").value = todayStr;
+        document.getElementById("sbDate").value = todayStr;
+        document.getElementById("repTo").value = todayStr;
+        const d30 = new Date(); d30.setDate(d30.getDate() - 30);
+        document.getElementById("repFrom").value = getLocalDateStr(d30);
+        const dNext = new Date(); dNext.setDate(dNext.getDate() + 30);
+        document.getElementById("prEnd").value = getLocalDateStr(dNext);
+
+        async function loadAll() {
+            try {
+                const [types, fields, bookings, promos, maint, goldenRes] = await Promise.all([
+                    apiFetch("/api/fields/types"),
+                    apiFetch("/api/fields/my"),
+                    apiFetch("/api/bookings/staff"),
+                    apiFetch("/api/promotions"),
+                    apiFetch("/api/maintenance/my"),
+                    apiFetch("/odata/GoldenDays?$orderby=Date desc").catch(() => ({ value: [] }))
+                ]);
+
+                const typeOptions = types.map(t => `<option value="${t.fieldTypeId}">${escapeHtml(t.typeName)}</option>`).join("");
+                document.getElementById("fType").innerHTML = typeOptions;
+                document.getElementById("eType").innerHTML = typeOptions;
+
+                myFieldsCache = fields;
+                const fieldOptions = fields.map(f => `<option value="${f.fieldId}">#${f.fieldId} - ${escapeHtml(f.fieldName)}</option>`).join("");
+                document.getElementById("mFieldId").innerHTML = fieldOptions || `<option value="">Chưa có sân</option>`;
+                document.getElementById("sbFieldId").innerHTML = fieldOptions || `<option value="">Chưa có sân</option>`;
+
+                const fieldNameMap = Object.fromEntries(fields.map(f => [f.fieldId, f.fieldName]));
+
+                // Tab 1: Fields
+                document.getElementById("myFieldsBody").innerHTML = fields.map(f => `
+                    <tr>
+                        <td class="text-muted fw-semibold">#${f.fieldId}</td>
+                        <td class="fw-semibold">${escapeHtml(f.fieldName)}</td>
+                        <td class="small">${escapeHtml(f.address)}, ${escapeHtml(f.ward)}, ${escapeHtml(f.province)}</td>
+                        <td class="fw-semibold text-success">${formatVnd(f.pricePerHour)}</td>
+                        <td class="small">${f.acceptWalletPayment ? `Có (${f.cashbackPercent}%)` : "Không"}</td>
+                        <td><span class="badge bg-${f.status === 'Active' ? 'success' : f.status === 'Maintenance' ? 'warning text-dark' : 'secondary'}">${f.status}</span></td>
+                        <td class="text-end text-nowrap">
+                            <button class="btn btn-sm btn-outline-success me-1" onclick="openPricing(${f.fieldId}, '${escapeHtml(f.fieldName)}')" title="Giá & Khung giờ">
+                                <i class="bi bi-clock-history"></i> Giá/Giờ
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditField(${f.fieldId})">
+                                <i class="bi bi-pencil-square"></i> Sửa
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteField(${f.fieldId}, '${escapeHtml(f.fieldName)}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>`).join("") || `<tr><td colspan="7" class="text-center text-muted py-4">Bạn chưa có sân nào.</td></tr>`;
+
+                // Tab 2: Bookings
+                document.getElementById("staffBookingsBody").innerHTML = bookings.map(b => {
+                    const isPendingQr = b.status === 'Pending' && b.paymentMethod === 'BankTransfer' && b.paymentStatus === 'Pending';
+                    const isPendingCash = b.status === 'Pending' && b.paymentMethod === 'Cash' && b.paymentStatus === 'Pending';
+                    const isUnpaidPending = b.status === 'Pending' && !isPendingQr && !isPendingCash;
+                    const payBadge = isPendingQr
+                        ? `<div class="small text-primary fw-semibold mt-1"><i class="bi bi-qr-code"></i> CK VietQR (Chờ duyệt)</div>`
+                        : isPendingCash
+                            ? `<div class="small text-warning fw-semibold mt-1">Tiền mặt (Chờ thu)</div>`
+                            : isUnpaidPending
+                                ? `<div class="small text-muted mt-1">Chưa thanh toán</div>`
+                                : (b.paymentStatus === 'Paid' ? `<div class="small text-success mt-1">Đã TT (${b.paymentMethod === 'BankTransfer' ? 'VietQR' : b.paymentMethod})</div>` : '');
+                    return `
+                    <tr>
+                        <td class="text-muted fw-semibold">#${b.bookingId}</td>
+                        <td class="fw-semibold">${escapeHtml(b.fieldName)}</td>
+                        <td class="small">${escapeHtml(b.customerName)}<br/><span class="text-muted">${escapeHtml(b.customerEmail || "")}</span></td>
+                        <td>${b.bookingDate}</td>
+                        <td><span class="badge bg-light text-dark border">${normalizeHm(b.startTime)}-${normalizeHm(b.endTime)}</span></td>
+                        <td class="fw-bold text-success">${formatVnd(b.totalAmount)}</td>
+                        <td>
+                            <span class="badge bg-${b.status === 'Confirmed' ? 'primary' : b.status === 'Completed' ? 'success' : b.status === 'Cancelled' ? 'secondary' : 'warning text-dark'}">${b.status}</span>
+                            ${payBadge}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            ${isPendingQr
+                                ? `<button class="btn btn-sm btn-success me-1" onclick="confirmCash(${b.bookingId})">Xác nhận CK</button>
+                                   <button class="btn btn-sm btn-outline-danger" onclick="rejectPayment(${b.bookingId})">Từ chối</button>`
+                                : isPendingCash
+                                    ? `<button class="btn btn-sm btn-success me-1" onclick="confirmCash(${b.bookingId})">Thu tiền</button>
+                                       <button class="btn btn-sm btn-outline-danger" onclick="rejectPayment(${b.bookingId})">Từ chối</button>`
+                                    : isUnpaidPending
+                                        ? `<button class="btn btn-sm btn-outline-success" onclick="confirmCash(${b.bookingId})">Xác nhận thu tiền</button>`
+                                        : ""}
+                        </td>
+                    </tr>`;
+                }).join("") || `<tr><td colspan="8" class="text-center text-muted py-4">Chưa có lịch đặt nào.</td></tr>`;
+
+                // Tab 3: Promotions
+                document.getElementById("promosBody").innerHTML = promos.map(p => `
+                    <tr>
+                        <td class="fw-bold text-success">${escapeHtml(p.code)}</td>
+                        <td class="small">${escapeHtml(p.description || "")}</td>
+                        <td>${p.discountPercent}%</td>
+                        <td>${formatVnd(p.maxDiscount)}</td>
+                        <td>${p.quantity}</td>
+                        <td class="small">${p.startDate} → ${p.endDate}</td>
+                        <td><span class="badge bg-${p.isActive ? 'success' : 'secondary'}">${p.isActive ? "Đang bật" : "Đã tắt"}</span></td>
+                        <td class="text-end text-nowrap">
+                            <button class="btn btn-sm btn-outline-secondary me-1" onclick="togglePromo(${p.promotionId})">${p.isActive ? "Tắt" : "Bật"}</button>
+                            <button class="btn btn-sm btn-outline-primary" onclick="sendPromo(${p.promotionId})"><i class="bi bi-envelope"></i> Gửi Email</button>
+                        </td>
+                    </tr>`).join("") || `<tr><td colspan="8" class="text-center text-muted py-4">Chưa có khuyến mãi nào.</td></tr>`;
+
+                // Tab 4: Golden Days
+                const myIds = new Set(fields.map(f => f.fieldId));
+                const goldenList = (goldenRes.value || []).filter(g => g.FieldId == null || myIds.has(g.FieldId));
+                document.getElementById("goldenBody").innerHTML = goldenList.map(g => `
+                    <tr>
+                        <td class="fw-semibold">${g.Date}</td>
+                        <td>${escapeHtml(g.Name)}</td>
+                        <td>${g.FieldId ? `<span class="badge bg-info-subtle text-info-emphasis">${escapeHtml(fieldNameMap[g.FieldId] || ('Sân #' + g.FieldId))}</span>` : `<span class="badge bg-dark">Toàn hệ thống</span>`}</td>
+                        <td class="fw-bold text-danger">x${g.PriceMultiplier}</td>
+                        <td class="fw-bold text-primary">x${g.PointsMultiplier}</td>
+                    </tr>`).join("") || `<tr><td colspan="5" class="text-center text-muted py-4">Chưa có ngày vàng nào.</td></tr>`;
+
+                // Tab 5: Maintenance
+                document.getElementById("maintBody").innerHTML = maint.map(m => `
+                    <tr>
+                        <td>#${m.maintenanceRequestId}</td>
+                        <td class="fw-semibold">${escapeHtml(fieldNameMap[m.fieldId] || ('Sân #' + m.fieldId))}</td>
+                        <td>${escapeHtml(m.reason)}</td>
+                        <td>${m.startDate}</td>
+                        <td>${m.endDate}</td>
+                        <td><span class="badge bg-${m.status === 'Approved' ? 'success' : m.status === 'Rejected' ? 'danger' : 'warning text-dark'}">${m.status}</span></td>
+                        <td class="small text-muted">${escapeHtml(m.adminNote || "-")}</td>
+                    </tr>`).join("") || `<tr><td colspan="7" class="text-center text-muted py-4">Chưa có yêu cầu bảo trì.</td></tr>`;
+
+                await loadReport();
+            } catch (err) {
+                showAlert("alertBox", err.message);
+            }
+        }
+
+        async function loadReport() {
+            const from = document.getElementById("repFrom").value;
+            const to = document.getElementById("repTo").value;
+            try {
+                const report = await apiFetch(`/api/reports/summary?from=${from}&to=${to}`);
+                document.getElementById("reportSummary").innerHTML = `
+                    <div class="col-md-4"><div class="stat-card"><div class="text-muted small fw-semibold">Doanh thu</div><div class="fs-3 fw-bold text-success mt-1">${formatVnd(report.totalRevenue)}</div></div></div>
+                    <div class="col-md-4"><div class="stat-card"><div class="text-muted small fw-semibold">Tổng booking</div><div class="fs-3 fw-bold text-primary mt-1">${report.totalBookings}</div></div></div>
+                    <div class="col-md-4"><div class="stat-card"><div class="text-muted small fw-semibold">Số sân quản lý</div><div class="fs-3 fw-bold mt-1">${report.totalFields}</div></div></div>`;
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        // Create Field
+        document.getElementById("createFieldForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                await apiFetch("/api/fields", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        fieldName: document.getElementById("fName").value.trim(),
+                        fieldTypeId: Number(document.getElementById("fType").value),
+                        province: document.getElementById("fProvince").value.trim(),
+                        ward: document.getElementById("fWard").value.trim(),
+                        address: document.getElementById("fAddress").value.trim(),
+                        pricePerHour: Number(document.getElementById("fPrice").value),
+                        cashbackPercent: Number(document.getElementById("fCashback").value || 0),
+                        acceptWalletPayment: document.getElementById("fWallet").checked,
+                        description: document.getElementById("fDesc").value.trim() || null
+                    })
+                });
+                e.target.reset();
+                showAlert("alertBox", "Thêm sân mới thành công!", "success");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        // Edit Field
+        async function openEditField(fieldId) {
+            const f = myFieldsCache.find(x => x.fieldId === fieldId);
+            if (!f) return;
+            document.getElementById("editFieldIdLabel").innerText = f.fieldId;
+            document.getElementById("eFieldId").value = f.fieldId;
+            document.getElementById("eName").value = f.fieldName || "";
+            document.getElementById("eType").value = f.fieldTypeId;
+            document.getElementById("eStatus").value = f.status || "Active";
+            document.getElementById("eProvince").value = f.province || "";
+            document.getElementById("eWard").value = f.ward || "";
+            document.getElementById("eAddress").value = f.address || "";
+            document.getElementById("ePrice").value = f.pricePerHour || 0;
+            document.getElementById("eCashback").value = f.cashbackPercent || 0;
+            document.getElementById("eWallet").checked = !!f.acceptWalletPayment;
+            document.getElementById("eDescription").value = "";
+            try {
+                const detail = await apiFetch(`/api/fields/${fieldId}`);
+                document.getElementById("eDescription").value = detail?.description || "";
+            } catch { }
+            editFieldModal.show();
+        }
+
+        document.getElementById("editFieldForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const fieldId = document.getElementById("eFieldId").value;
+            try {
+                await apiFetch(`/api/fields/${fieldId}`, {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        fieldName: document.getElementById("eName").value.trim(),
+                        fieldTypeId: Number(document.getElementById("eType").value),
+                        province: document.getElementById("eProvince").value.trim(),
+                        ward: document.getElementById("eWard").value.trim(),
+                        address: document.getElementById("eAddress").value.trim(),
+                        pricePerHour: Number(document.getElementById("ePrice").value),
+                        cashbackPercent: Number(document.getElementById("eCashback").value || 0),
+                        acceptWalletPayment: document.getElementById("eWallet").checked,
+                        description: document.getElementById("eDescription").value.trim() || null,
+                        status: document.getElementById("eStatus").value
+                    })
+                });
+                editFieldModal.hide();
+                showAlert("alertBox", `Đã cập nhật sân #${fieldId}!`, "success");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        async function deleteField(fieldId, fieldName) {
+            if (!confirm(`Bạn chắc chắn muốn xóa "${fieldName}"?`)) return;
+            try {
+                await apiFetch(`/api/fields/${fieldId}`, { method: "DELETE" });
+                showAlert("alertBox", `Đã xóa sân "${fieldName}".`, "info");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        // Pricing & TimeSlots Modal
+        async function openPricing(fieldId, fieldName) {
+            activePricingFieldId = fieldId;
+            document.getElementById("pricingFieldTitle").innerText = `#${fieldId} ${fieldName}`;
+            await refreshPricingModal();
+            pricingModal.show();
+        }
+
+        async function refreshPricingModal() {
+            if (!activePricingFieldId) return;
+            try {
+                const [rules, slots] = await Promise.all([
+                    apiFetch(`/api/fields/${activePricingFieldId}/pricing-rules`),
+                    apiFetch(`/api/fields/${activePricingFieldId}/timeslots`)
+                ]);
+                document.getElementById("rulesBody").innerHTML = rules.map(r => `
+                    <tr>
+                        <td class="fw-semibold">${escapeHtml(r.ruleName || "-")}</td>
+                        <td class="small">${normalizeHm(r.startTime)}-${normalizeHm(r.endTime)}</td>
+                        <td class="small">${r.dayType}</td>
+                        <td class="small">${r.startMonth && r.endMonth ? `T${r.startMonth}-T${r.endMonth}` : "Quanh năm"}</td>
+                        <td class="fw-bold text-success">${formatVnd(r.price)}</td>
+                        <td>${r.priority}</td>
+                        <td><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="deleteRule(${r.pricingRuleId})"><i class="bi bi-x"></i></button></td>
+                    </tr>`).join("") || `<tr><td colspan="7" class="text-center text-muted py-3">Chưa có quy tắc giá riêng (đang dùng giá cơ bản).</td></tr>`;
+
+                document.getElementById("timeSlotsList").innerHTML = slots.map(s => `
+                    <button type="button" class="btn btn-sm ${s.isActive ? 'btn-outline-success' : 'btn-outline-secondary text-decoration-line-through'}"
+                        onclick="toggleTimeSlot(${s.timeSlotId})" title="Bấm để bật/tắt khung giờ">
+                        ${normalizeHm(s.startTime)} - ${normalizeHm(s.endTime)}
+                    </button>`).join("") || `<span class="text-muted small">Chưa có khung giờ.</span>`;
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        document.getElementById("addRuleForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch(`/api/fields/${activePricingFieldId}/pricing-rules`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        ruleName: document.getElementById("rName").value.trim(),
+                        startTime: document.getElementById("rStart").value + ":00",
+                        endTime: document.getElementById("rEnd").value + ":00",
+                        dayType: document.getElementById("rDayType").value,
+                        startMonth: document.getElementById("rStartMonth").value ? Number(document.getElementById("rStartMonth").value) : null,
+                        endMonth: document.getElementById("rEndMonth").value ? Number(document.getElementById("rEndMonth").value) : null,
+                        price: Number(document.getElementById("rPrice").value),
+                        priority: Number(document.getElementById("rPriority").value || 1)
+                    })
+                });
+                showAlert("alertBox", res.message, "success");
+                refreshPricingModal();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        async function deleteRule(ruleId) {
+            try {
+                await apiFetch(`/api/fields/${activePricingFieldId}/pricing-rules/${ruleId}`, { method: "DELETE" });
+                refreshPricingModal();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        document.getElementById("addSlotForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch(`/api/fields/${activePricingFieldId}/timeslots`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        startTime: document.getElementById("sStart").value + ":00",
+                        endTime: document.getElementById("sEnd").value + ":00"
+                    })
+                });
+                showAlert("alertBox", res.message, "success");
+                refreshPricingModal();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        async function toggleTimeSlot(slotId) {
+            try {
+                await apiFetch(`/api/fields/${activePricingFieldId}/timeslots/${slotId}/toggle`, { method: "PATCH" });
+                refreshPricingModal();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        // Staff Booking (Walk-in)
+        function openStaffBookModal() {
+            loadStaffSlots();
+            staffBookModal.show();
+        }
+
+        async function loadStaffSlots() {
+            const fid = document.getElementById("sbFieldId").value;
+            const dt = document.getElementById("sbDate").value;
+            if (!fid || !dt) return;
+            try {
+                const f = await apiFetch(`/api/fields/${fid}?date=${dt}`);
+                const freeSlots = (f.timeSlots || []).filter(s => !s.isBooked);
+                document.getElementById("sbSlotId").innerHTML = freeSlots.map(s =>
+                    `<option value="${s.timeSlotId}">${normalizeHm(s.startTime)} - ${normalizeHm(s.endTime)} (${formatVnd(s.price)})</option>`
+                ).join("") || `<option value="">Hết khung giờ trống</option>`;
+            } catch { }
+        }
+
+        document.getElementById("staffBookForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const slotId = Number(document.getElementById("sbSlotId").value);
+            if (!slotId) return;
+            try {
+                const res = await apiFetch("/api/bookings/staff", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        customerUserId: Number(document.getElementById("sbUserId").value),
+                        fieldId: Number(document.getElementById("sbFieldId").value),
+                        bookingDate: document.getElementById("sbDate").value,
+                        timeSlotIds: [slotId],
+                        note: document.getElementById("sbNote").value.trim() || null,
+                        collectCashNow: document.getElementById("sbCashNow").checked
+                    })
+                });
+                staffBookModal.hide();
+                showAlert("alertBox", res.message, "success");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        // Payments
+        async function confirmCash(id) {
+            try {
+                const res = await apiFetch(`/api/bookings/${id}/confirm-cash`, { method: "POST" });
+                showAlert("alertBox", res.message, "success");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        async function rejectPayment(id) {
+            if (!confirm("Bạn chắc chắn muốn từ chối xác nhận thanh toán này?")) return;
+            try {
+                const res = await apiFetch(`/api/bookings/${id}/reject-payment`, { method: "POST" });
+                showAlert("alertBox", res.message, "info");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        // Promotions
+        document.getElementById("createPromoForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch("/api/promotions", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        code: document.getElementById("prCode").value.trim().toUpperCase(),
+                        description: document.getElementById("prDesc").value.trim() || null,
+                        discountPercent: Number(document.getElementById("prPercent").value),
+                        maxDiscount: Number(document.getElementById("prMax").value),
+                        quantity: Number(document.getElementById("prQty").value),
+                        startDate: document.getElementById("prStart").value,
+                        endDate: document.getElementById("prEnd").value
+                    })
+                });
+                e.target.reset();
+                showAlert("alertBox", res.message, "success");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        async function togglePromo(id) {
+            try {
+                await apiFetch(`/api/promotions/${id}/toggle`, { method: "PATCH" });
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        async function sendPromo(id) {
+            try {
+                const res = await apiFetch(`/api/promotions/${id}/send-email`, {
+                    method: "POST",
+                    body: JSON.stringify({ userIds: null })
+                });
+                showAlert("alertBox", res.message, "success");
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        // Maintenance
+        document.getElementById("maintForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch("/api/maintenance", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        fieldId: Number(document.getElementById("mFieldId").value),
+                        reason: document.getElementById("mReason").value.trim(),
+                        startDate: document.getElementById("mStart").value,
+                        endDate: document.getElementById("mEnd").value
+                    })
+                });
+                showAlert("alertBox", res.message, "success");
+                loadAll();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        loadAll();
+    </script>
+</body>
+</html>

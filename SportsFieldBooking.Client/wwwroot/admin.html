@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản trị Hệ thống - SportBooking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="/css/site.css?v=5" rel="stylesheet" />
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="container pb-4">
+        <div class="mb-3">
+            <h3 class="fw-bold mb-0">Quản trị Hệ thống (<span id="adminRoleTitle">Admin</span>)</h3>
+            <div class="small text-muted">Quản lý người dùng, ví/điểm, duyệt bảo trì sân, khuyến mãi &amp; ngày vàng hệ thống</div>
+        </div>
+        <div id="alertBox"></div>
+
+        <ul class="nav nav-tabs mb-3 flex-wrap">
+            <li class="nav-item"><button class="nav-link active text-nowrap" data-bs-toggle="tab" data-bs-target="#tabUsers"><i class="bi bi-people me-1"></i>Người dùng</button></li>
+            <li class="nav-item admin-only"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabMaint"><i class="bi bi-tools me-1"></i>Duyệt bảo trì</button></li>
+            <li class="nav-item admin-only"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabSystem"><i class="bi bi-stars me-1"></i>Khuyến mãi &amp; Ngày vàng</button></li>
+            <li class="nav-item admin-only"><button class="nav-link text-nowrap" data-bs-toggle="tab" data-bs-target="#tabReport"><i class="bi bi-graph-up me-1"></i>Báo cáo tổng quan</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- TAB 1: Người dùng -->
+            <div class="tab-pane fade show active" id="tabUsers">
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>ID</th><th>Họ tên</th><th>Email</th><th>Role</th><th>Ví</th><th>Điểm</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="usersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Duyệt bảo trì -->
+            <div class="tab-pane fade" id="tabMaint">
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>#</th><th>Sân</th><th>Lý do</th><th>Từ ngày</th><th>Đến ngày</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+                            </thead>
+                            <tbody id="adminMaintBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Khuyến mãi & Ngày vàng hệ thống -->
+            <div class="tab-pane fade" id="tabSystem">
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header fw-bold"><i class="bi bi-sun-fill text-warning me-1"></i>Tạo Ngày vàng toàn hệ thống</div>
+                            <div class="card-body">
+                                <form id="sysGoldenForm" class="row g-2">
+                                    <div class="col-md-6"><input type="date" id="sgDate" class="form-control form-control-sm" required /></div>
+                                    <div class="col-md-6"><input type="text" id="sgName" class="form-control form-control-sm" placeholder="VD: Lễ 30/4" required /></div>
+                                    <div class="col-md-4"><input type="number" step="0.1" id="sgPrice" class="form-control form-control-sm" value="1.5" placeholder="Hệ số giá" required /></div>
+                                    <div class="col-md-4"><input type="number" id="sgPoint" class="form-control form-control-sm" value="2" placeholder="Hệ số điểm" required /></div>
+                                    <div class="col-md-4"><button type="submit" class="btn btn-warning btn-sm w-100 fw-semibold">+ Thêm</button></div>
+                                </form>
+                                <div class="table-responsive mt-3">
+                                    <table class="table table-sm table-hover mb-0">
+                                        <thead class="table-light"><tr><th>Ngày</th><th>Tên dịp</th><th>Giá</th><th>Điểm</th></tr></thead>
+                                        <tbody id="sysGoldenBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header fw-bold"><i class="bi bi-tag-fill text-success me-1"></i>Tạo mã khuyến mãi hệ thống</div>
+                            <div class="card-body">
+                                <form id="sysPromoForm" class="row g-2">
+                                    <div class="col-md-4"><input type="text" id="spCode" class="form-control form-control-sm text-uppercase" placeholder="Mã KM" required /></div>
+                                    <div class="col-md-4"><input type="number" id="spPercent" class="form-control form-control-sm" placeholder="Giảm %" min="1" max="100" required /></div>
+                                    <div class="col-md-4"><input type="number" id="spMax" class="form-control form-control-sm" placeholder="Tối đa (đ)" min="1000" required /></div>
+                                    <div class="col-md-4"><input type="date" id="spStart" class="form-control form-control-sm" required /></div>
+                                    <div class="col-md-4"><input type="date" id="spEnd" class="form-control form-control-sm" required /></div>
+                                    <div class="col-md-4"><button type="submit" class="btn btn-success btn-sm w-100">+ Tạo mã</button></div>
+                                </form>
+                                <div class="table-responsive mt-3">
+                                    <table class="table table-sm table-hover mb-0">
+                                        <thead class="table-light"><tr><th>Mã</th><th>Giảm</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                                        <tbody id="sysPromoBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: Báo cáo -->
+            <div class="tab-pane fade" id="tabReport">
+                <div id="adminReport" class="row g-3"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Điều chỉnh Ví / Điểm -->
+    <div class="modal fade" id="adjustModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4">
+                <form id="adjustForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold" id="adjustTitle">Điều chỉnh</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="adjUserId" />
+                        <input type="hidden" id="adjType" />
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" id="adjLabel">Số lượng (âm để trừ, dương để cộng)</label>
+                            <input type="number" id="adjValue" class="form-control" required />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Lý do điều chỉnh (bắt buộc để đối soát)</label>
+                            <input type="text" id="adjReason" class="form-control" placeholder="VD: Bù sự cố hệ thống..." required />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-success">Xác nhận</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/api.js?v=5"></script>
+    <script>
+        const user = requireAuth(["Admin", "SuperAdmin"]);
+        renderNavbar("admin");
+
+        const adjustModal = new bootstrap.Modal(document.getElementById("adjustModal"));
+        document.getElementById("adminRoleTitle").innerText = user?.role || "Admin";
+        if (user?.role === "SuperAdmin") {
+            document.querySelectorAll(".admin-only").forEach(el => el.style.display = "none");
+        }
+
+        const today = getLocalDateStr();
+        document.getElementById("sgDate").value = today;
+        document.getElementById("spStart").value = today;
+        const next30 = new Date(); next30.setDate(next30.getDate() + 30);
+        document.getElementById("spEnd").value = getLocalDateStr(next30);
+
+        async function loadAdmin() {
+            try {
+                const users = await apiFetch("/api/users");
+                document.getElementById("usersBody").innerHTML = users.map(u => `
+                    <tr>
+                        <td class="text-muted fw-semibold">#${u.userId}</td>
+                        <td class="fw-semibold">${escapeHtml(u.fullName)}</td>
+                        <td class="small">${escapeHtml(u.email)}</td>
+                        <td><span class="badge bg-dark">${u.role}</span></td>
+                        <td class="fw-semibold text-success">${formatVnd(u.walletBalance)}</td>
+                        <td class="fw-semibold text-primary">${u.points}</td>
+                        <td><span class="badge bg-${u.isActive ? 'success' : 'danger'}">${u.isActive ? 'Hoạt động' : 'Đã khóa'}</span></td>
+                        <td class="text-end text-nowrap">
+                            ${user?.role === 'Admin' ? `
+                                <button class="btn btn-sm btn-outline-success me-1" onclick="openAdjust(${u.userId}, 'wallet', '${escapeHtml(u.fullName)}')" title="Điều chỉnh ví"><i class="bi bi-wallet2"></i></button>
+                                <button class="btn btn-sm btn-outline-primary me-1" onclick="openAdjust(${u.userId}, 'points', '${escapeHtml(u.fullName)}')" title="Điều chỉnh điểm"><i class="bi bi-stars"></i></button>
+                                <button class="btn btn-sm btn-outline-warning" onclick="toggleUser(${u.userId})">${u.isActive ? 'Khóa' : 'Mở'}</button>` : ""}
+                            ${user?.role === 'SuperAdmin' ? `<button class="btn btn-sm btn-outline-primary" onclick="setAdmin(${u.userId}, ${u.role !== 'Admin'})">${u.role === 'Admin' ? 'Thu hồi Admin' : 'Cấp Admin'}</button>` : ""}
+                        </td>
+                    </tr>`).join("");
+
+                if (user?.role === "Admin") {
+                    const [maint, report, promos, goldenRes] = await Promise.all([
+                        apiFetch("/api/maintenance"),
+                        apiFetch("/api/reports/summary"),
+                        apiFetch("/api/promotions"),
+                        apiFetch("/odata/GoldenDays?$orderby=Date desc").catch(() => ({ value: [] }))
+                    ]);
+                    document.getElementById("adminMaintBody").innerHTML = maint.map(m => `
+                        <tr>
+                            <td>#${m.maintenanceRequestId}</td>
+                            <td class="fw-semibold">Sân #${m.fieldId}</td>
+                            <td>${escapeHtml(m.reason)}</td>
+                            <td>${m.startDate}</td>
+                            <td>${m.endDate}</td>
+                            <td><span class="badge bg-${m.status === 'Approved' ? 'success' : m.status === 'Rejected' ? 'danger' : 'warning text-dark'}">${m.status}</span></td>
+                            <td class="text-end text-nowrap">
+                                ${m.status === 'Pending'
+                                    ? `<button class="btn btn-sm btn-success me-1" onclick="decideMaint(${m.maintenanceRequestId}, true)">Duyệt</button>
+                                       <button class="btn btn-sm btn-outline-danger" onclick="decideMaint(${m.maintenanceRequestId}, false)">Từ chối</button>`
+                                    : ""}
+                            </td>
+                        </tr>`).join("") || `<tr><td colspan="7" class="text-center text-muted py-4">Không có yêu cầu bảo trì nào.</td></tr>`;
+
+                    document.getElementById("sysGoldenBody").innerHTML = (goldenRes.value || []).map(g => `
+                        <tr>
+                            <td class="small fw-semibold">${g.Date}</td>
+                            <td class="small">${escapeHtml(g.Name)}</td>
+                            <td class="small text-danger fw-bold">x${g.PriceMultiplier}</td>
+                            <td class="small text-primary fw-bold">x${g.PointsMultiplier}</td>
+                        </tr>`).join("") || `<tr><td colspan="4" class="text-center text-muted py-2">Chưa có ngày vàng.</td></tr>`;
+
+                    document.getElementById("sysPromoBody").innerHTML = promos.map(p => `
+                        <tr>
+                            <td class="fw-bold text-success small">${escapeHtml(p.code)}</td>
+                            <td class="small">${p.discountPercent}% (tối đa ${formatVnd(p.maxDiscount)})</td>
+                            <td><span class="badge bg-${p.isActive ? 'success' : 'secondary'}">${p.isActive ? 'Bật' : 'Tắt'}</span></td>
+                            <td class="text-end text-nowrap">
+                                <button class="btn btn-sm btn-outline-secondary py-0 px-2 me-1" onclick="toggleSysPromo(${p.promotionId})">${p.isActive ? 'Tắt' : 'Bật'}</button>
+                                <button class="btn btn-sm btn-outline-primary py-0 px-2" onclick="sendSysPromo(${p.promotionId})"><i class="bi bi-envelope"></i> Gửi</button>
+                            </td>
+                        </tr>`).join("") || `<tr><td colspan="4" class="text-center text-muted py-2">Chưa có mã khuyến mãi.</td></tr>`;
+
+                    document.getElementById("adminReport").innerHTML = `
+                        <div class="col-md-3"><div class="stat-card"><div class="text-muted small fw-semibold">Doanh thu (30 ngày)</div><div class="fs-4 fw-bold text-success mt-1">${formatVnd(report.totalRevenue)}</div></div></div>
+                        <div class="col-md-3"><div class="stat-card"><div class="text-muted small fw-semibold">Tổng booking</div><div class="fs-4 fw-bold text-primary mt-1">${report.totalBookings}</div></div></div>
+                        <div class="col-md-3"><div class="stat-card"><div class="text-muted small fw-semibold">Khách hàng</div><div class="fs-4 fw-bold mt-1">${report.totalCustomers}</div></div></div>
+                        <div class="col-md-3"><div class="stat-card"><div class="text-muted small fw-semibold">Tổng số sân</div><div class="fs-4 fw-bold mt-1">${report.totalFields}</div></div></div>`;
+                }
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        function openAdjust(userId, type, fullName) {
+            document.getElementById("adjUserId").value = userId;
+            document.getElementById("adjType").value = type;
+            document.getElementById("adjustTitle").innerText = (type === "wallet" ? "Điều chỉnh ví" : "Điều chỉnh điểm") + ` — ${fullName}`;
+            document.getElementById("adjLabel").innerText = type === "wallet" ? "Số tiền VNĐ (âm để trừ, dương để cộng)" : "Số điểm (âm để trừ, dương để cộng)";
+            document.getElementById("adjValue").value = "";
+            document.getElementById("adjReason").value = "";
+            adjustModal.show();
+        }
+
+        document.getElementById("adjustForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            const userId = document.getElementById("adjUserId").value;
+            const type = document.getElementById("adjType").value;
+            const val = Number(document.getElementById("adjValue").value);
+            const reason = document.getElementById("adjReason").value.trim();
+            try {
+                const url = type === "wallet"
+                    ? `/api/wallet/admin/users/${userId}/adjust-wallet`
+                    : `/api/wallet/admin/users/${userId}/adjust-points`;
+                const body = type === "wallet" ? { amount: val, reason } : { points: val, reason };
+                const res = await apiFetch(url, { method: "POST", body: JSON.stringify(body) });
+                adjustModal.hide();
+                showAlert("alertBox", res.message, "success");
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        async function toggleUser(id) {
+            try {
+                await apiFetch(`/api/users/${id}/toggle-active`, { method: "PATCH" });
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        async function setAdmin(id, grant) {
+            try {
+                const res = await apiFetch(`/api/users/${id}/admin?grant=${grant}`, { method: "PUT" });
+                showAlert("alertBox", res.message, "success");
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        async function decideMaint(id, approve) {
+            const note = prompt(approve ? "Ghi chú khi duyệt bảo trì:" : "Lý do từ chối:", approve ? "Đã duyệt bảo trì" : "Chưa phù hợp");
+            if (note === null) return;
+            try {
+                const res = await apiFetch(`/api/maintenance/${id}/${approve ? 'approve' : 'reject'}`, {
+                    method: "POST",
+                    body: JSON.stringify({ adminNote: note })
+                });
+                showAlert("alertBox", res.message, "success");
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        document.getElementById("sysGoldenForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch("/api/fields/golden-days", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        fieldId: null,
+                        date: document.getElementById("sgDate").value,
+                        name: document.getElementById("sgName").value.trim(),
+                        priceMultiplier: Number(document.getElementById("sgPrice").value),
+                        pointsMultiplier: Number(document.getElementById("sgPoint").value)
+                    })
+                });
+                showAlert("alertBox", res.message, "success");
+                e.target.reset();
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        async function toggleSysPromo(id) {
+            try {
+                await apiFetch(`/api/promotions/${id}/toggle`, { method: "PATCH" });
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        async function sendSysPromo(id) {
+            try {
+                const res = await apiFetch(`/api/promotions/${id}/send-email`, {
+                    method: "POST",
+                    body: JSON.stringify({ userIds: null })
+                });
+                showAlert("alertBox", res.message, "success");
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        document.getElementById("sysPromoForm").addEventListener("submit", async e => {
+            e.preventDefault();
+            try {
+                const res = await apiFetch("/api/promotions", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        code: document.getElementById("spCode").value.trim().toUpperCase(),
+                        description: "Khuyến mãi toàn hệ thống",
+                        discountPercent: Number(document.getElementById("spPercent").value),
+                        maxDiscount: Number(document.getElementById("spMax").value),
+                        quantity: 100,
+                        startDate: document.getElementById("spStart").value,
+                        endDate: document.getElementById("spEnd").value
+                    })
+                });
+                showAlert("alertBox", res.message, "success");
+                e.target.reset();
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        });
+
+        async function toggleSysPromo(id) {
+            try {
+                await apiFetch(`/api/promotions/${id}/toggle`, { method: "PATCH" });
+                loadAdmin();
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        async function sendSysPromo(id) {
+            try {
+                const res = await apiFetch(`/api/promotions/${id}/send-email`, {
+                    method: "POST",
+                    body: JSON.stringify({ userIds: null })
+                });
+                showAlert("alertBox", res.message, "success");
+            } catch (err) { showAlert("alertBox", err.message); }
+        }
+
+        loadAdmin();
+    </script>
+</body>
+</html>
